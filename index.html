@@ -648,10 +648,15 @@ async function route(){
 
 // TEAM LIST (shown in waiting screen before breakout)
 async function loadTeamList(){
-  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at')||[];
-  const parts=await GET('ta_participants','event_id=eq.'+P.session.event_id+'&select=*,ta_teams(name,color)&is_present=eq.true&order=name')||[];
+  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at');
+  const parts=await GET('ta_participants','event_id=eq.'+P.session.event_id+'&select=*,ta_teams(name,color)&is_present=eq.true&order=name');
   const sec=document.getElementById('team-list-section');
   const cont=document.getElementById('team-list-content');
+  if(!Array.isArray(teams)||!Array.isArray(parts)){
+    sec.style.display='block';
+    cont.innerHTML='<div style="color:var(--hi);font-size:13px">⚠️ Could not load team list. Will retry shortly.</div>';
+    return;
+  }
   if(!teams.length){sec.style.display='none';return;}
   sec.style.display='block';
   cont.innerHTML='';
@@ -671,9 +676,13 @@ async function loadTeamList(){
 }
 
 async function loadAnnounceTeams(){
-  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at')||[];
-  const parts=await GET('ta_participants','event_id=eq.'+P.session.event_id+'&select=*,ta_teams(name,color)&order=name')||[];
+  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at');
+  const parts=await GET('ta_participants','event_id=eq.'+P.session.event_id+'&select=*,ta_teams(name,color)&order=name');
   const cont=document.getElementById('ann-teams-content');
+  if(!Array.isArray(teams)||!Array.isArray(parts)){
+    cont.innerHTML='<div style="color:var(--hi);font-size:13px">⚠️ Could not load teams. Will retry shortly.</div>';
+    return;
+  }
   cont.innerHTML='';
   teams.forEach(tm=>{
     const members=parts.filter(p=>p.team_id===tm.id);
@@ -960,8 +969,12 @@ function startTimer(r,targetElId,onExpire){
 // SCOREBOARD
 // Transposed: rounds as rows, teams as columns (Net column per round, TOTAL row at the bottom).
 async function buildScoreTable(thId,tbId,tfId){
-  const allSc=await GET('ta_scores','session_id=eq.'+P.session.id+'&select=*,ta_teams(name,color),ta_rounds(round_number,multiplier)&order=ta_rounds(round_number)')||[];
-  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at')||[];
+  const allSc=await GET('ta_scores','session_id=eq.'+P.session.id+'&select=*,ta_teams(name,color),ta_rounds(round_number,multiplier)&order=ta_rounds(round_number)');
+  const teams=await GET('ta_teams','event_id=eq.'+P.session.event_id+'&order=created_at');
+  if(!Array.isArray(teams)||!Array.isArray(allSc)){
+    document.getElementById(tbId).innerHTML='<tr><td colspan="99" style="color:var(--hi)">⚠️ Could not load scores. Will retry shortly.</td></tr>';
+    return true;
+  }
   if(!teams.length||!allSc.length)return false;
   const roundIds=[...new Set(allSc.map(s=>s.round_id))];
   const teamAnswers=roundIds.length?(await GET('ta_team_answers','round_id=in.('+roundIds.join(',')+')&select=round_id,team_id,answer')||[]):[];
