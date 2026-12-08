@@ -78,11 +78,12 @@ create table if not exists ta_scores (
   unique(round_id, team_id)
 );
 
--- Disable RLS for simplicity (PIN-gated at app level)
-alter table ta_sessions disable row level security;
-alter table ta_teams disable row level security;
-alter table ta_participants disable row level security;
-alter table ta_rounds disable row level security;
-alter table ta_individual_answers disable row level security;
-alter table ta_team_answers disable row level security;
-alter table ta_scores disable row level security;
+-- SUPERSEDED 2026-12-08 — this file originally disabled RLS on every
+-- table here ("simplicity", PIN-gated at app level only). That was a real
+-- PIN-harvesting hole, closed by supabase_auth_rls_migration.sql, which
+-- re-enables RLS on all 7 tables and replaces anon's direct ta_sessions
+-- read with the scoped get_session_by_pin() RPC. Live DB is confirmed safe
+-- (relrowsecurity=true on all 7 as of 2026-12-08) — the lines below are
+-- removed so a disaster-recovery replay of this file can no longer
+-- silently turn RLS back off. Run supabase_auth_rls_migration.sql for the
+-- actual current security model.
